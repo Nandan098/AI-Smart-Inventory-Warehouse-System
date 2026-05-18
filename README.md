@@ -1,6 +1,6 @@
-# AI-Smart-Inventory-Warehouse-System
+### Workflow
 
-# AI-Driven Smart Inventory & Warehouse Decision System
+<img width="1340" height="658" alt="Workflow" src="https://github.com/user-attachments/assets/e1bde3c3-7225-43ff-b456-e995e9618ed3" />
 
 ## Project Overview
 
@@ -146,11 +146,6 @@ Inventory Days = Current Stock / Daily Demand
 * Created KPI-based warehouse reporting
 
 ---
-
-### Workflow
-
-<img width="1340" height="658" alt="Workflow" src="https://github.com/user-attachments/assets/e1bde3c3-7225-43ff-b456-e995e9618ed3" />
-
 
 ### Email Alert
 
