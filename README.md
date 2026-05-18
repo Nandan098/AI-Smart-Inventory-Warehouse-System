@@ -149,15 +149,17 @@ Inventory Days = Current Stock / Daily Demand
 
 ### Workflow
 
-![Workflow](screenshots/workflow.png)
+<img width="1340" height="658" alt="Workflow" src="https://github.com/user-attachments/assets/e1bde3c3-7225-43ff-b456-e995e9618ed3" />
+
 
 ### Email Alert
 
-![Email](screenshots/email_alert.png)
+<img width="1538" height="733" alt="gmail" src="https://github.com/user-attachments/assets/1f4b9dbd-4497-44fa-be8d-216a0fdca797" />
 
 ### Dashboard
 
-![Dashboard](screenshots/dashboard.png)
+<img width="1552" height="738" alt="Dashboard" src="https://github.com/user-attachments/assets/3580cca9-55ea-4aef-93a6-79b7ef1793d6" />
+
 
 ---
 
