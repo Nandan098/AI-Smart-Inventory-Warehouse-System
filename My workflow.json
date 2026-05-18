@@ -1,0 +1,716 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        176
+      ],
+      "id": "7d4625f6-e8d8-4323-a5c2-d30995e6f64e",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "14K67VqxPmvJNYnHZuR_pVKg9muTOdPceRfZhizj9x2E",
+          "mode": "list",
+          "cachedResultName": "Inventory_Automation_Dataset",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14K67VqxPmvJNYnHZuR_pVKg9muTOdPceRfZhizj9x2E/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1797909753,
+          "mode": "list",
+          "cachedResultName": "Inventory_Master",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14K67VqxPmvJNYnHZuR_pVKg9muTOdPceRfZhizj9x2E/edit#gid=1797909753"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        176
+      ],
+      "id": "116ce13b-177b-4433-8417-28fef7f72447",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bf1VvSgTrUi43OTT",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map(item => {\n\nconst stock = Number(item.json.CurrentStock);\nconst demand = Number(item.json.DailyDemand);\nconst lead = Number(item.json.LeadTimeDays);\nconst safety = Number(item.json.SafetyStock);\n\nconst reorderPoint = (demand * lead) + safety;\n\nconst inventoryDays = stock / demand;\n\nconst supplierScore = 100 - (lead * 5);\n\nitem.json.ReorderPoint = reorderPoint;\nitem.json.InventoryDays = inventoryDays.toFixed(2);\nitem.json.SupplierScore = supplierScore;\n\nreturn item;\n\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        176
+      ],
+      "id": "10d6dfbd-dedb-4485-84b3-2fad3c20e629",
+      "name": "KPI Calculation"
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map(item=>{\n\nconst value =\nNumber(item.json.CurrentStock) *\nNumber(item.json.ProductListPrice);\n\nif(value>50000){\n\nitem.json.ABC_Category=\"A\";\n\n}\nelse if(value>20000){\n\nitem.json.ABC_Category=\"B\";\n\n}\nelse{\n\nitem.json.ABC_Category=\"C\";\n\n}\n\nreturn item;\n\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        176
+      ],
+      "id": "940fb6b3-16b8-487f-9f07-df632efa8bcb",
+      "name": "ABC Analysis"
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map(item=>{\n\nconst stock=Number(item.json.CurrentStock);\n\nconst reorder=Number(item.json.ReorderPoint);\n\nconst lead=Number(item.json.LeadTimeDays);\n\nif(stock<reorder && lead>7){\n\nitem.json.RiskLevel=\"High\";\n\n}\nelse if(stock<reorder){\n\nitem.json.RiskLevel=\"Medium\";\n\n}\nelse{\n\nitem.json.RiskLevel=\"Low\";\n\n}\n\nreturn item;\n\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        176
+      ],
+      "id": "cf2a1073-264d-46f5-8e9a-e04508c8c845",
+      "name": "Risk Analysis"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "a8486e3a-27a8-4442-bdcf-013261c93fd9",
+              "leftValue": "={{ $json.CurrentStock }}",
+              "rightValue": "={{ $json.Reorder_point }}",
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1120,
+        368
+      ],
+      "id": "1500989b-e720-484c-a180-3dc27a73b1f8",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map(item => {\n\nconst quantity =\nMath.ceil(\nitem.json.ReorderPoint -\nitem.json.CurrentStock + 50\n);\n\nitem.json.PO_ID =\n\"PO\" +\nMath.floor(\n100000 + Math.random()*900000\n);\n\nitem.json.Quantity = quantity;\n\nitem.json.OrderDate =\nnew Date().toISOString();\n\nitem.json.Status = \"Pending\";\n\nreturn item;\n\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        272
+      ],
+      "id": "9f1e8fad-55a5-46d7-b25a-e1897caa3062",
+      "name": "Generate Purchase Order"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "14K67VqxPmvJNYnHZuR_pVKg9muTOdPceRfZhizj9x2E",
+          "mode": "list",
+          "cachedResultName": "Inventory_Automation_Dataset",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14K67VqxPmvJNYnHZuR_pVKg9muTOdPceRfZhizj9x2E/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1954359463,
+          "mode": "list",
+          "cachedResultName": "Purchase_Orders",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14K67VqxPmvJNYnHZuR_pVKg9muTOdPceRfZhizj9x2E/edit#gid=1954359463"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "PO_ID": "={{ $json.PO_ID }}",
+            "Supplier": "={{ $json.Supplier }}",
+            "Product": "={{ $json.ProductName }}",
+            "Quantity": "={{ $json.Quantity }}",
+            "Status": "={{ $json.Status }}",
+            "OrderDate": "={{ $json.OrderDate }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "PO_ID",
+              "displayName": "PO_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Product",
+              "displayName": "Product",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Supplier",
+              "displayName": "Supplier",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Quantity",
+              "displayName": "Quantity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "OrderDate",
+              "displayName": "OrderDate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1568,
+        176
+      ],
+      "id": "3d848aef-89d1-46ca-bb82-0dedfd2eda60",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bf1VvSgTrUi43OTT",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "nandanpandey437@gmail.com",
+        "subject": "Critical Inventory Alert",
+        "message": "=<h2>Critical Inventory Alert Summary</h2>\n\n<p>\nTotal Critical Products:\n<b>{{$json.totalProducts}}</b>\n</p>\n\n<table border=\"1\" cellpadding=\"8\" cellspacing=\"0\">\n\n<tr>\n<th>ProductName</th>\n<th>Stock</th>\n<th>ROP</th>\n<th>Risk</th>\n<th>Supplier</th>\n<th>Qty</th>\n<th>PO ID</th>\n</tr>\n\n{{$json.emailTable}}\n\n</table>\n\n<br>\n\n<b>Recommended Action:</b><br>\nReview and replenish critical inventory items immediately.",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1792,
+        368
+      ],
+      "id": "61a10a73-e22b-4af5-8a45-542d829ef556",
+      "name": "Send a message",
+      "webhookId": "f2162121-4cfb-4cb9-b89c-862d04286d06",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "fXghHA0nSY4fiEbr",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let rows=\"\";\n\nitems.forEach(item=>{\n\nrows += `\n<tr>\n<td>${item.json.ProductName}</td>\n<td>${item.json.CurrentStock}</td>\n<td>${item.json.ReorderPoint}</td>\n<td>${item.json.RiskLevel}</td>\n<td>${item.json.Supplier}</td>\n<td>${item.json.Quantity}</td>\n<td>${item.json.PO_ID}</td>\n</tr>\n`;\n\n});\n\nreturn [{\njson:{\nemailTable:rows,\ntotalProducts:items.length\n}\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        368
+      ],
+      "id": "bb410c24-b5e3-4628-8cc9-30c1b15551a6",
+      "name": "Merge All Critical Inventory"
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map(item=>{\n\nitem.json.InventoryStatus=\"Healthy\";\n\nitem.json.ActionRequired=\n\"No Immediate Action\";\n\nreturn item;\n\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        560
+      ],
+      "id": "680d282a-2b2e-4c17-a510-1116efc2586f",
+      "name": "Inventory Health Status"
+    },
+    {
+      "parameters": {
+        "jsCode": "const totalProducts=items.length;\n\nconst critical=\nitems.filter(\ni=>Number(i.json.CurrentStock)\n<\nNumber(i.json.ReorderPoint)\n).length;\n\nconst healthy=\ntotalProducts-critical;\n\nconst avgStock=\nitems.reduce(\n(sum,i)=>\nsum+\nNumber(i.json.CurrentStock),\n0\n)\n/totalProducts;\n\nconst highRisk=\nitems.filter(\ni=>i.json.RiskLevel===\"High\"\n).length;\n\nreturn [{\n\njson:{\n\nTotalProducts:\ntotalProducts,\n\nCriticalProducts:\ncritical,\n\nHealthyProducts:\nhealthy,\n\nAverageStock:\navgStock.toFixed(2),\n\nHighRiskProducts:\nhighRisk\n\n}\n\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        -16
+      ],
+      "id": "23df7f5c-97f1-4b8e-ae13-ba1b0fb33e2c",
+      "name": "Management KPI Summary"
+    },
+    {
+      "parameters": {
+        "sendTo": "nandanpandey437@gmail.com",
+        "subject": "Weekly Warehouse KPI Summary",
+        "message": "=<h2>Weekly Warehouse Report</h2>  <table border=\"1\" cellpadding=\"8\">  <tr> <td>Total Products</td> <td>{{$json.TotalProducts}}</td> </tr>  <tr> <td>Critical Products</td> <td>{{$json.CriticalProducts}}</td> </tr>  <tr> <td>Healthy Products</td> <td>{{$json.HealthyProducts}}</td> </tr>  <tr> <td>Average Stock</td> <td>{{$json.AverageStock}}</td> </tr>  <tr> <td>High Risk Products</td> <td>{{$json.HighRiskProducts}}</td> </tr>  </table>  <br>  <b>Management Recommendation:</b><br>  Review critical inventory and supplier performance for replenishment planning.",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1344,
+        -112
+      ],
+      "id": "04cf4210-355b-4328-a771-b462778dd150",
+      "name": "Send a message1",
+      "webhookId": "9ba0bb12-9331-45aa-90c4-cef894b152d5",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "fXghHA0nSY4fiEbr",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "14K67VqxPmvJNYnHZuR_pVKg9muTOdPceRfZhizj9x2E",
+          "mode": "list",
+          "cachedResultName": "Inventory_Automation_Dataset",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14K67VqxPmvJNYnHZuR_pVKg9muTOdPceRfZhizj9x2E/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1541405592,
+          "mode": "list",
+          "cachedResultName": "Dashboard",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14K67VqxPmvJNYnHZuR_pVKg9muTOdPceRfZhizj9x2E/edit#gid=1541405592"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Total_Products": "={{ $json.TotalProducts }}",
+            "Critical_Products": "={{ $json.CriticalProducts }}",
+            "Healthy_Products": "={{ $json.HealthyProducts }}",
+            "Average_Stocks": "={{ $json.AverageStock }}",
+            "High_Risk_Products": "={{ $json.HighRiskProducts }}",
+            "Date": "={{$now}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Total_Products",
+              "displayName": "Total_Products",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Critical_Products",
+              "displayName": "Critical_Products",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Healthy_Products",
+              "displayName": "Healthy_Products",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Average_Stocks",
+              "displayName": "Average_Stocks",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "High_Risk_Products",
+              "displayName": "High_Risk_Products",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1344,
+        80
+      ],
+      "id": "54896205-79ef-4a63-8840-c272c9f001e0",
+      "name": "Append row in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bf1VvSgTrUi43OTT",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "14K67VqxPmvJNYnHZuR_pVKg9muTOdPceRfZhizj9x2E",
+          "mode": "list",
+          "cachedResultName": "Inventory_Automation_Dataset",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14K67VqxPmvJNYnHZuR_pVKg9muTOdPceRfZhizj9x2E/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1213610353,
+          "mode": "list",
+          "cachedResultName": "Inventory_Status",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14K67VqxPmvJNYnHZuR_pVKg9muTOdPceRfZhizj9x2E/edit#gid=1213610353"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Product": "={{ $json.ProductName }}",
+            "Current_Stock": "={{ $json.CurrentStock }}",
+            "Reorder_Point": "={{ $json.Reorder_point }}",
+            "Risk_Level": "={{ $json.Risk_Level }}",
+            "Action_Required": "={{ $json.ActionRequired }}",
+            "Inventory_Status": "={{ $json.InventoryStatus }}",
+            "Date": "={{$now}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Product",
+              "displayName": "Product",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Current_Stock",
+              "displayName": "Current_Stock",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Reorder_Point",
+              "displayName": "Reorder_Point",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Risk_Level",
+              "displayName": "Risk_Level",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Inventory_Status",
+              "displayName": "Inventory_Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Action_Required",
+              "displayName": "Action_Required",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1568,
+        560
+      ],
+      "id": "397da8c8-da4f-4579-ad7b-f84daea394a2",
+      "name": "Append row in sheet2",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bf1VvSgTrUi43OTT",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "KPI Calculation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "KPI Calculation": {
+      "main": [
+        [
+          {
+            "node": "ABC Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ABC Analysis": {
+      "main": [
+        [
+          {
+            "node": "Risk Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Risk Analysis": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Management KPI Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Generate Purchase Order",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Inventory Health Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Purchase Order": {
+      "main": [
+        [
+          {
+            "node": "Merge All Critical Inventory",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        []
+      ]
+    },
+    "Send a message": {
+      "main": [
+        []
+      ]
+    },
+    "Merge All Critical Inventory": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Inventory Health Status": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Management KPI Summary": {
+      "main": [
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Append row in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message1": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "e41f1079-94c2-4af5-904e-02b06287c626",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "b3ac989c3c95de38b3e8df7fee385b37415ae6f404fafd25bc0ea10b5f7010f1"
+  },
+  "id": "RcgBKIyCNFa0AvPz",
+  "tags": []
+}
